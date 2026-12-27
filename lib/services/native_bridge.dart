@@ -24,19 +24,25 @@ class NativeBridge {
 
   Future<List<InstalledApp>> getInstalledApps() async {
     if (isWindows) {
-      return (await WindowsBlocker.instance.installedApps())
-        ..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
+      return (await WindowsBlocker.instance.installedApps())..sort(
+        (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+      );
     }
     if (!isSupported) return _sampleApps;
     final raw = await _channel.invokeListMethod<Map>('getInstalledApps') ?? [];
-    final apps = raw
-        .map((m) => InstalledApp(
-              packageName: m['package'] as String,
-              label: m['label'] as String,
-              icon: m['icon'] as Uint8List?,
-            ))
-        .toList()
-      ..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
+    final apps =
+        raw
+            .map(
+              (m) => InstalledApp(
+                packageName: m['package'] as String,
+                label: m['label'] as String,
+                icon: m['icon'] as Uint8List?,
+              ),
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+          );
     return apps;
   }
 
@@ -47,6 +53,30 @@ class NativeBridge {
     if (!isSupported) return;
     final json = rules.map((r) => r.toJson()).toList();
     await _channel.invokeMethod('saveRules', {'rules': json});
+  }
+
+  /// Suspends enforcement without altering the user's saved schedules.
+  /// Native implementations persist this timestamp, so protection resumes even
+  /// when the Flutter screen is not open.
+  Future<void> setPauseUntil(DateTime? until) async {
+    if (isWindows) return WindowsBlocker.instance.setPauseUntil(until);
+    if (!isSupported) return;
+    await _channel.invokeMethod('setPauseUntil', {
+      'until': until?.millisecondsSinceEpoch,
+    });
+  }
+
+  /// Immediately activates one saved rule until [until], regardless of its
+  /// recurring schedule.
+  Future<void> setFocusSession(String? ruleId, DateTime? until) async {
+    if (isWindows) {
+      return WindowsBlocker.instance.setFocusSession(ruleId, until);
+    }
+    if (!isSupported) return;
+    await _channel.invokeMethod('setFocusSession', {
+      'ruleId': ruleId,
+      'until': until?.millisecondsSinceEpoch,
+    });
   }
 
   /// Android: the accessibility service is on. Windows: we can edit the hosts
@@ -80,5 +110,8 @@ const _sampleApps = [
   InstalledApp(packageName: 'com.snapchat.android', label: 'Snapchat'),
   InstalledApp(packageName: 'com.whatsapp', label: 'WhatsApp'),
   InstalledApp(packageName: 'com.netflix.mediaclient', label: 'Netflix'),
-  InstalledApp(packageName: 'com.supercell.clashofclans', label: 'Clash of Clans'),
+  InstalledApp(
+    packageName: 'com.supercell.clashofclans',
+    label: 'Clash of Clans',
+  ),
 ];

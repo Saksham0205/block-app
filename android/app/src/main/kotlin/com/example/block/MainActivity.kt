@@ -46,6 +46,20 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
 
+            "setPauseUntil" -> {
+                RuleStore.setPauseUntil(this, call.argument<Number>("until")?.toLong())
+                result.success(null)
+            }
+
+            "setFocusSession" -> {
+                RuleStore.setFocusSession(
+                    this,
+                    call.argument<String>("ruleId"),
+                    call.argument<Number>("until")?.toLong()
+                )
+                result.success(null)
+            }
+
             "isServiceEnabled" -> result.success(isServiceEnabled())
 
             "openAccessibilitySettings" -> {

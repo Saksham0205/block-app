@@ -103,7 +103,8 @@ class BlockAccessibilityService : AccessibilityService() {
     }
 
     private fun evaluate(pkg: String, root: AccessibilityNodeInfo?) {
-        val active = rules.filter { it.isActive() }
+        if (RuleStore.isPaused(this)) return
+        val active = rules.filter { it.isActive() || RuleStore.isFocusRuleActive(this, it.id) }
         if (active.isEmpty()) return
 
         active.firstOrNull { it.blocksApp(pkg) }?.let {

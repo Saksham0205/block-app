@@ -2,6 +2,7 @@ import 'package:block/main.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,8 +14,16 @@ void _mockNative(TestWidgetsFlutterBinding binding) {
       switch (call.method) {
         case 'getInstalledApps':
           return [
-            {'package': 'com.instagram.android', 'label': 'Instagram', 'icon': null},
-            {'package': 'com.google.android.youtube', 'label': 'YouTube', 'icon': null},
+            {
+              'package': 'com.instagram.android',
+              'label': 'Instagram',
+              'icon': null,
+            },
+            {
+              'package': 'com.google.android.youtube',
+              'label': 'YouTube',
+              'icon': null,
+            },
             {'package': 'com.twitter.android', 'label': 'X', 'icon': null},
           ];
         case 'isServiceEnabled':
@@ -30,6 +39,10 @@ void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    // Widget tests mount BlockApp directly, bypassing main(), where runtime
+    // font fetching is disabled. Keeping this aligned avoids a late font
+    // callback being scheduled while the test tree is torn down.
+    GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     _mockNative(binding);
   });
@@ -41,8 +54,9 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('create a block with a website and see it on the home screen',
-      (tester) async {
+  testWidgets('create a block with a website and see it on the home screen', (
+    tester,
+  ) async {
     tallScreen(tester);
     await tester.pumpWidget(const ProviderScope(child: BlockApp()));
     await tester.pumpAndSettle();
@@ -56,11 +70,16 @@ void main() {
     // Saving with nothing selected is rejected with a clear message.
     await tester.tap(find.text('Lock it in'));
     await tester.pumpAndSettle();
-    expect(find.text('Add at least one app or website to block.'), findsOneWidget);
+    expect(
+      find.text('Add at least one app or website to block.'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byType(TextField).first, 'Study time');
     await tester.enterText(
-        find.byType(TextField).last, 'https://www.youtube.com/watch?v=1');
+      find.byType(TextField).last,
+      'https://www.youtube.com/watch?v=1',
+    );
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
     expect(find.text('youtube.com'), findsOneWidget);
@@ -91,15 +110,19 @@ void main() {
     expect(find.textContaining("doesn't look like a website"), findsOneWidget);
   });
 
-  testWidgets('a deep link previews as the whole site, and offers its app',
-      (tester) async {
+  testWidgets('a deep link previews as the whole site, and offers its app', (
+    tester,
+  ) async {
     tallScreen(tester);
     await tester.pumpWidget(const ProviderScope(child: BlockApp()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create your first block'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).last, 'https://x.com/home?ref=1');
+    await tester.enterText(
+      find.byType(TextField).last,
+      'https://x.com/home?ref=1',
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Blocks everything on x.com'), findsOneWidget);
 

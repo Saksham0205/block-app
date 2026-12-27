@@ -41,6 +41,49 @@ data class Rule(
 object RuleStore {
     const val PREFS = "block_native"
     const val KEY_RULES = "rules"
+    const val KEY_PAUSE_UNTIL = "pause_until"
+    const val KEY_FOCUS_RULE_ID = "focus_rule_id"
+    const val KEY_FOCUS_UNTIL = "focus_until"
+
+    fun isPaused(context: Context): Boolean {
+        val until = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(KEY_PAUSE_UNTIL, 0L)
+        if (until <= System.currentTimeMillis()) {
+            if (until != 0L) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().remove(KEY_PAUSE_UNTIL).apply()
+            return false
+        }
+        return true
+    }
+
+    fun setPauseUntil(context: Context, until: Long?) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (until == null || until <= System.currentTimeMillis()) remove(KEY_PAUSE_UNTIL)
+            else putLong(KEY_PAUSE_UNTIL, until)
+        }.apply()
+    }
+
+    fun isFocusRuleActive(context: Context, ruleId: String): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val until = prefs.getLong(KEY_FOCUS_UNTIL, 0L)
+        if (until <= System.currentTimeMillis()) {
+            if (until != 0L) prefs.edit().remove(KEY_FOCUS_UNTIL).remove(KEY_FOCUS_RULE_ID).apply()
+            return false
+        }
+        return prefs.getString(KEY_FOCUS_RULE_ID, null) == ruleId
+    }
+
+    fun setFocusSession(context: Context, ruleId: String?, until: Long?) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (ruleId == null || until == null || until <= System.currentTimeMillis()) {
+                remove(KEY_FOCUS_RULE_ID)
+                remove(KEY_FOCUS_UNTIL)
+            } else {
+                putString(KEY_FOCUS_RULE_ID, ruleId)
+                putLong(KEY_FOCUS_UNTIL, until)
+            }
+        }.apply()
+    }
 
     fun save(context: Context, rules: List<*>) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

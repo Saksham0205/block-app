@@ -91,6 +91,9 @@ class WindowsBlocker {
   List<BlockRule> _rules = const [];
   Timer? _timer;
   bool _busy = false;
+  DateTime? _pauseUntil;
+  String? _focusRuleId;
+  DateTime? _focusUntil;
 
   /// Domains currently written to the hosts file; null until first synced.
   Set<String>? _applied;
@@ -123,12 +126,35 @@ class WindowsBlocker {
     unawaited(_enforce());
   }
 
+  void setPauseUntil(DateTime? until) {
+    _pauseUntil = until;
+    unawaited(_enforce());
+  }
+
+  void setFocusSession(String? ruleId, DateTime? until) {
+    _focusRuleId = ruleId;
+    _focusUntil = until;
+    unawaited(_enforce());
+  }
+
   Future<void> _enforce() async {
     if (_busy) return;
     _busy = true;
     try {
       final now = DateTime.now();
-      final active = _rules.where((r) => r.isActiveAt(now)).toList();
+      if (_pauseUntil != null && !now.isBefore(_pauseUntil!)) {
+        _pauseUntil = null;
+      }
+      final paused = _pauseUntil != null;
+      if (_focusUntil != null && !now.isBefore(_focusUntil!)) {
+        _focusRuleId = null;
+        _focusUntil = null;
+      }
+      final active = paused
+          ? const <BlockRule>[]
+          : _rules
+                .where((r) => r.isActiveAt(now) || r.id == _focusRuleId)
+                .toList();
       final apps =
           {for (final r in active) ...r.apps.map((a) => a.toLowerCase())}
             ..removeAll(_protectedProcesses)

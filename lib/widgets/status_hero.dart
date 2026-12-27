@@ -16,20 +16,35 @@ class StatusHero extends StatelessWidget {
     required this.status,
     required this.now,
     required this.hasRules,
+    this.pauseUntil,
   });
 
   final BlockStatus status;
   final DateTime now;
   final bool hasRules;
+  final DateTime? pauseUntil;
 
   @override
   Widget build(BuildContext context) {
-    final live = status.isLive;
-    final accent = live ? AppColors.coral : AppColors.violet;
+    final paused = pauseUntil != null && now.isBefore(pauseUntil!);
+    final live = status.isLive && !paused;
+    final accent = live
+        ? AppColors.coral
+        : paused
+        ? const Color(0xFFFFB020)
+        : AppColors.violet;
 
     return NeoSurface(
-      color: live ? const Color(0xFF1E1114) : AppColors.surface,
-      borderColor: live ? AppColors.coral.withValues(alpha: 0.55) : AppColors.line,
+      color: live
+          ? const Color(0xFF1E1114)
+          : paused
+          ? const Color(0xFF211807)
+          : AppColors.surface,
+      borderColor: live
+          ? AppColors.coral.withValues(alpha: 0.55)
+          : paused
+          ? const Color(0xFFFFB020).withValues(alpha: 0.55)
+          : AppColors.line,
       depth: 6,
       padding: const EdgeInsets.fromLTRB(22, 22, 18, 22),
       child: Column(
@@ -39,18 +54,28 @@ class StatusHero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: live ? _liveHeadline(context) : _idleHeadline(context),
+                child: live
+                    ? _liveHeadline(context)
+                    : paused
+                    ? _pausedHeadline()
+                    : _idleHeadline(context),
               ),
               const SizedBox(width: 12),
               _Ring(
                 progress: live ? status.progress : 0,
                 color: accent,
                 live: live,
+                paused: paused,
               ),
             ],
           ),
           const SizedBox(height: 18),
-          if (live) _liveFooter(context) else _idleFooter(context),
+          if (live)
+            _liveFooter(context)
+          else if (paused)
+            _pausedFooter()
+          else
+            _idleFooter(context),
         ],
       ),
     );
@@ -60,11 +85,16 @@ class StatusHero extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          const PulseDot(),
-          const SizedBox(width: 6),
-          Text('Locked right now', style: AppText.caption.copyWith(color: AppColors.coral)),
-        ]),
+        Row(
+          children: [
+            const PulseDot(),
+            const SizedBox(width: 6),
+            Text(
+              'Locked right now',
+              style: AppText.caption.copyWith(color: AppColors.coral),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         TweenAnimationBuilder<double>(
           tween: Tween(end: status.lockedCount.toDouble()),
@@ -74,7 +104,9 @@ class StatusHero extends StatelessWidget {
               Text(value.round().toString(), style: AppText.display),
         ),
         Text(
-          status.lockedCount == 1 ? 'app or site off-limits' : 'apps and sites off-limits',
+          status.lockedCount == 1
+              ? 'app or site off-limits'
+              : 'apps and sites off-limits',
           style: AppText.bodyMuted,
         ),
       ],
@@ -86,8 +118,10 @@ class StatusHero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 6),
-        Text(hasRules ? 'All clear' : 'Own your screen time',
-            style: AppText.title.copyWith(fontSize: hasRules ? 40 : 30)),
+        Text(
+          hasRules ? 'All clear' : 'Own your screen time',
+          style: AppText.title.copyWith(fontSize: hasRules ? 40 : 30),
+        ),
         const SizedBox(height: 6),
         Text(
           hasRules
@@ -98,6 +132,23 @@ class StatusHero extends StatelessWidget {
       ],
     );
   }
+
+  Widget _pausedHeadline() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Protection paused',
+        style: AppText.caption.copyWith(color: const Color(0xFFFFB020)),
+      ),
+      const SizedBox(height: 8),
+      Text('Take a break', style: AppText.title.copyWith(fontSize: 34)),
+      const SizedBox(height: 6),
+      Text(
+        'Your schedules will switch back on automatically.',
+        style: AppText.bodyMuted,
+      ),
+    ],
+  );
 
   Widget _liveFooter(BuildContext context) {
     final left = status.unlockAt!.difference(now);
@@ -122,12 +173,17 @@ class StatusHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text.rich(TextSpan(children: [
-          TextSpan(text: 'Unlocks in ', style: AppText.bodyMuted),
+        Text.rich(
           TextSpan(
-              text: formatSpan(left),
-              style: AppText.subheading.copyWith(color: AppColors.text)),
-        ])),
+            children: [
+              TextSpan(text: 'Unlocks in ', style: AppText.bodyMuted),
+              TextSpan(
+                text: formatSpan(left),
+                style: AppText.subheading.copyWith(color: AppColors.text),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -143,30 +199,74 @@ class StatusHero extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppColors.line),
       ),
-      child: Row(children: [
-        const Icon(LucideIcons.timer, size: 20, color: AppColors.violet),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(text: next.name, style: AppText.subheading.copyWith(fontSize: 15)),
-              TextSpan(text: '  starts in ${formatSpan(until)}', style: AppText.bodyMuted.copyWith(fontSize: 14)),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+      child: Row(
+        children: [
+          const Icon(LucideIcons.timer, size: 20, color: AppColors.violet),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: next.name,
+                    style: AppText.subheading.copyWith(fontSize: 15),
+                  ),
+                  TextSpan(
+                    text: '  starts in ${formatSpan(until)}',
+                    style: AppText.bodyMuted.copyWith(fontSize: 14),
+                  ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pausedFooter() {
+    final left = pauseUntil!.difference(now);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFB020).withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: const Color(0xFFFFB020).withValues(alpha: 0.35),
         ),
-      ]),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            LucideIcons.timerReset,
+            size: 20,
+            color: Color(0xFFFFB020),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'Resumes in ${formatSpan(left)}',
+            style: AppText.subheading.copyWith(fontSize: 15),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _Ring extends StatelessWidget {
-  const _Ring({required this.progress, required this.color, required this.live});
+  const _Ring({
+    required this.progress,
+    required this.color,
+    required this.live,
+    this.paused = false,
+  });
 
   final double progress;
   final Color color;
   final bool live;
+  final bool paused;
 
   @override
   Widget build(BuildContext context) {
@@ -176,19 +276,23 @@ class _Ring extends StatelessWidget {
         tween: Tween(end: progress),
         duration: const Duration(milliseconds: 900),
         curve: Curves.easeOutCubic,
-        builder: (_, value, child) => CustomPaint(
-          painter: _RingPainter(value, color),
-          child: child,
-        ),
+        builder: (_, value, child) =>
+            CustomPaint(painter: _RingPainter(value, color), child: child),
         child: Center(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 350),
             switchInCurve: Curves.easeOutBack,
-            transitionBuilder: (child, anim) =>
-                ScaleTransition(scale: anim, child: FadeTransition(opacity: anim, child: child)),
+            transitionBuilder: (child, anim) => ScaleTransition(
+              scale: anim,
+              child: FadeTransition(opacity: anim, child: child),
+            ),
             child: Icon(
-              live ? LucideIcons.lockKeyhole : LucideIcons.shieldCheck,
-              key: ValueKey(live),
+              live
+                  ? LucideIcons.lockKeyhole
+                  : paused
+                  ? LucideIcons.pause
+                  : LucideIcons.shieldCheck,
+              key: ValueKey('$live$paused'),
               size: 34,
               color: color,
             ),

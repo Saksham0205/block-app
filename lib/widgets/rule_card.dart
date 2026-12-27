@@ -25,6 +25,7 @@ class RuleCard extends StatelessWidget {
     required this.activeNow,
     required this.onTap,
     required this.onToggle,
+    required this.onDuplicate,
   });
 
   final BlockRule rule;
@@ -32,6 +33,7 @@ class RuleCard extends StatelessWidget {
   final bool activeNow;
   final VoidCallback onTap;
   final ValueChanged<bool> onToggle;
+  final VoidCallback onDuplicate;
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +43,9 @@ class RuleCard extends StatelessWidget {
       onTap: onTap,
       child: NeoSurface(
         color: activeNow ? const Color(0xFF1E1114) : AppColors.surface,
-        borderColor:
-            activeNow ? AppColors.coral.withValues(alpha: 0.55) : AppColors.line,
+        borderColor: activeNow
+            ? AppColors.coral.withValues(alpha: 0.55)
+            : AppColors.line,
         depth: 4,
         padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
         child: AnimatedOpacity(
@@ -54,21 +57,28 @@ class RuleCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Row(children: [
-                      Flexible(
-                        child: Text(rule.name,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            rule.name,
                             style: AppText.heading,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                      ),
-                      if (activeNow) ...[
-                        const SizedBox(width: 6),
-                        const PulseDot(size: 7),
-                        Text('Live',
-                            style: AppText.caption
-                                .copyWith(color: AppColors.coral)),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (activeNow) ...[
+                          const SizedBox(width: 6),
+                          const PulseDot(size: 7),
+                          Text(
+                            'Live',
+                            style: AppText.caption.copyWith(
+                              color: AppColors.coral,
+                            ),
+                          ),
+                        ],
                       ],
-                    ]),
+                    ),
                   ),
                   NeoToggle(value: rule.enabled, onChanged: onToggle),
                 ],
@@ -79,7 +89,9 @@ class RuleCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(child: _Targets(rule: rule, appsByPackage: appsByPackage)),
+                  Expanded(
+                    child: _Targets(rule: rule, appsByPackage: appsByPackage),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -92,6 +104,23 @@ class RuleCard extends StatelessWidget {
                     ),
                     if (i < 6) const SizedBox(width: 6),
                   ],
+                  const Spacer(),
+                  Semantics(
+                    button: true,
+                    label: 'Duplicate ${rule.name}',
+                    child: GestureDetector(
+                      onTap: onDuplicate,
+                      behavior: HitTestBehavior.opaque,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(
+                          LucideIcons.copyPlus,
+                          size: 18,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -114,13 +143,18 @@ class _TimeRange extends StatelessWidget {
     }
     final s = splitTime(context, rule.start);
     final e = splitTime(context, rule.end);
-    Widget time(({String time, String period}) t) => Text.rich(TextSpan(children: [
+    Widget time(({String time, String period}) t) => Text.rich(
+      TextSpan(
+        children: [
           TextSpan(text: t.time, style: AppText.numeral),
           if (t.period.isNotEmpty)
             TextSpan(
-                text: ' ${t.period}',
-                style: AppText.caption.copyWith(fontSize: 14)),
-        ]));
+              text: ' ${t.period}',
+              style: AppText.caption.copyWith(fontSize: 14),
+            ),
+        ],
+      ),
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -134,7 +168,10 @@ class _TimeRange extends StatelessWidget {
         time(e),
         if (rule.isOvernight) ...[
           const SizedBox(width: 8),
-          Text('+1 day', style: AppText.caption.copyWith(color: AppColors.violet)),
+          Text(
+            '+1 day',
+            style: AppText.caption.copyWith(color: AppColors.violet),
+          ),
         ],
       ],
     );
@@ -171,7 +208,10 @@ class _Targets extends StatelessWidget {
                         borderRadius: BorderRadius.circular(size * 0.32),
                         border: Border.all(color: AppColors.surface, width: 2),
                       ),
-                      child: AppIcon(app: appsByPackage[shown[i]], size: size - 4),
+                      child: AppIcon(
+                        app: appsByPackage[shown[i]],
+                        size: size - 4,
+                      ),
                     ),
                   ),
               ],
@@ -190,20 +230,27 @@ class _Targets extends StatelessWidget {
                 color: AppColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(LucideIcons.globe, size: 15, color: AppColors.muted),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    rule.domains.length == 1
-                        ? rule.domains.first
-                        : '${rule.domains.first} +${rule.domains.length - 1}',
-                    style: AppText.caption.copyWith(color: AppColors.text),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    LucideIcons.globe,
+                    size: 15,
+                    color: AppColors.muted,
                   ),
-                ),
-              ]),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      rule.domains.length == 1
+                          ? rule.domains.first
+                          : '${rule.domains.first} +${rule.domains.length - 1}',
+                      style: AppText.caption.copyWith(color: AppColors.text),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -225,15 +272,22 @@ class _DayBox extends StatelessWidget {
       height: 30,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: selected ? AppColors.violet.withValues(alpha: 0.16) : Colors.transparent,
+        color: selected
+            ? AppColors.violet.withValues(alpha: 0.16)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(5),
         border: Border.all(
-            color: selected ? AppColors.violet.withValues(alpha: 0.7) : AppColors.line),
+          color: selected
+              ? AppColors.violet.withValues(alpha: 0.7)
+              : AppColors.line,
+        ),
       ),
       child: Text(
         letter,
         style: AppText.caption.copyWith(
-          color: selected ? AppColors.text : AppColors.muted.withValues(alpha: 0.6),
+          color: selected
+              ? AppColors.text
+              : AppColors.muted.withValues(alpha: 0.6),
           fontWeight: FontWeight.w800,
         ),
       ),
